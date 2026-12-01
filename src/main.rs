@@ -1,16 +1,15 @@
-use anyhow::{Context, Result, bail};
+use anyhow::{Context, Result};
 use clap::Parser;
 use cliclack::{input, intro, log, note, outro};
-use git2::Repository;
 use regex::Regex;
-use std::{
-    path::{Path, PathBuf},
-    process::{Command, ExitCode},
-};
+use std::process::ExitCode;
 
 use crate::config::{BuilderConfig, SEMVER_REGEX};
+
 mod args;
 mod config;
+mod docker;
+mod git;
 
 fn main() -> ExitCode {
     let _ = intro("SmartBuilder");
@@ -18,7 +17,12 @@ fn main() -> ExitCode {
     match run() {
         Ok(()) => ExitCode::SUCCESS,
         Err(error) => {
-            let _ = log::error(format!("{error:#}"));
+            let mut message = format!("{error:#}");
+            if console::Term::stderr().is_term() {
+                // Leave space for cliclack's three-column prefix and the last column.
+                message = cliclack::termwrap(&message, 4);
+            }
+            let _ = log::error(message);
             let _ = outro("");
             ExitCode::FAILURE
         }
@@ -34,7 +38,7 @@ fn run() -> Result<()> {
         return Ok(());
     }
 
-    let repo_root_path = get_repo_root_path(".")?;
+    let repo_root_path = git::get_repo_root_path(".")?;
     let config = BuilderConfig::load()?;
 
     note(
@@ -44,17 +48,18 @@ fn run() -> Result<()> {
 
     let new_version = prompt_for_new_version(&config)?;
 
-    run_build_and_push_job(&new_version, &repo_root_path, &config)?;
+    docker::run_build_and_push_job(&new_version, &repo_root_path, &config)?;
 
-    config.update_last_build_info(&new_version, &get_current_commit(".")?)?;
+    config.update_last_build_info(&new_version, &git::get_current_commit(".")?)?;
 
     let image = console::style(format!("{}:{}", config.image_name, new_version))
         .bold()
         .for_stderr();
 
-    outro(format!(
-        "Build and push for {image} completed successfully."
+    log::success(format!(
+        "\"{image}\" build and push completed successfully."
     ))?;
+    outro("Bye!")?;
 
     Ok(())
 }
@@ -74,45 +79,4 @@ fn prompt_for_new_version(config: &BuilderConfig) -> Result<String> {
         .context("Could not read the Docker image name")?;
 
     Ok(version)
-}
-
-fn run_build_and_push_job(
-    new_tag: &str,
-    repo_root_path: &Path,
-    config: &BuilderConfig,
-) -> Result<()> {
-    let full_image_name: String = format!(
-        "{}/{}:{}",
-        config.docker_registry, config.image_name, new_tag
-    );
-    let status = Command::new("docker")
-        .arg("buildx")
-        .arg("build")
-        .arg("--platform")
-        .arg(config.platforms.join(","))
-        .arg("-t")
-        .arg(&full_image_name)
-        .arg("--push")
-        .arg(repo_root_path)
-        .status()?;
-
-    if !status.success() {
-        bail!("Build failed ");
-    }
-
-    Ok(())
-}
-
-fn get_repo_root_path(start: impl AsRef<Path>) -> Result<PathBuf> {
-    let repo = Repository::discover(start)?;
-    repo.workdir()
-        .map(Path::to_path_buf)
-        .context("Repository has no working tree")
-}
-
-fn get_current_commit(start: impl AsRef<Path>) -> Result<String> {
-    let repo = git2::Repository::discover(".")?;
-    let commit = repo.head()?.peel_to_commit()?;
-    let commit_hash = commit.id().to_string();
-    Ok(commit_hash)
 }
