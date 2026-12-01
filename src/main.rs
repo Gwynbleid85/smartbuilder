@@ -12,7 +12,7 @@ mod docker;
 mod git;
 
 fn main() -> ExitCode {
-    let _ = intro("SmartBuilder");
+    let _ = intro("smartbuilder");
 
     match run() {
         Ok(()) => ExitCode::SUCCESS,

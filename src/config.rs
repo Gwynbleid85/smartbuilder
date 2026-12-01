@@ -34,7 +34,7 @@ impl BuilderConfig {
             load_config_from_file(&config_file_path)?
         } else {
             bail!(
-                "Config file not found. Please run `smart-builder --configure` to create a new configuration."
+                "Config file not found. Please run `smartbuilder --configure` to create a new configuration."
             )
         };
 
@@ -82,12 +82,12 @@ fn load_config_from_file(path: &Path) -> Result<BuilderConfig> {
     let raw_config = read_to_string(path)?;
 
     serde_json::from_str(&raw_config).map_err(|_| {
-        anyhow!("Could not parse configuration. Run `smart-builder --configure` to fix your configuration.")
+        anyhow!("Could not parse configuration. Run `smartbuilder --configure` to fix your configuration.")
     })
 }
 
 fn run_onboarding_flow(path: &Path) -> Result<BuilderConfig> {
-    intro("SmartBuilder configuration")?;
+    intro("smartbuilder configuration")?;
 
     let config = prompt_for_config()?;
     save_config(path, &config)?;
@@ -220,7 +220,7 @@ mod tests {
 
         assert_eq!(
             format!("{error:#}"),
-            "Could not parse configuration. Run `smart-builder --configure` to fix your configuration."
+            "Could not parse configuration. Run `smartbuilder --configure` to fix your configuration."
         );
     }
 
