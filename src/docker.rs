@@ -1,6 +1,7 @@
 use anyhow::{Context, Result, bail};
 use std::{
     collections::VecDeque,
+    fmt::Write as _,
     io::{self, BufRead, BufReader, IsTerminal},
     path::Path,
     process::Command,
@@ -75,7 +76,7 @@ fn format_docker_preview(preview: &str, terminal_width: usize) -> String {
         for line in preview.split('\n') {
             let line = line.replace('\t', "    ").replace('\r', "");
             let line = console::truncate_str(&line, text_width, "…");
-            message.push_str(&format!("\n{rail}  {line}"));
+            let _ = write!(message, "\n{rail}  {line}");
         }
     }
 
