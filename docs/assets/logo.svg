@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-labelledby="title">
+  <title id="title">smartbuilder Lift mark</title>
+  <rect x="2" y="2" width="60" height="60" rx="15" fill="#142e2a"/>
+  <rect x="2.75" y="2.75" width="58.5" height="58.5" rx="14.25" fill="none" stroke="#47806a" stroke-width="1.5"/>
+  <path d="M15 46V19h34M15 31l12-12" fill="none" stroke="#8af4bf" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M25 47h25v4H25z" fill="#47806a"/>
+  <path d="M39 19v11" fill="none" stroke="#8af4bf" stroke-width="3"/>
+  <path d="M32 30h14v11H32z" fill="#b4ffda"/>
+</svg>
