@@ -31,12 +31,17 @@ fn run() -> Result<()> {
     let args = args::Args::parse();
     let _ = intro("smartbuilder");
 
-    if args.configure {
-        BuilderConfig::onboard()?;
-        outro("Configuration completed successfully.")?;
-        return Ok(());
+    match args.command {
+        args::Command::Build => build(),
+        args::Command::Configure => {
+            BuilderConfig::onboard()?;
+            outro("Configuration completed successfully.")?;
+            Ok(())
+        }
     }
+}
 
+fn build() -> Result<()> {
     assert_empty_worktree()?;
 
     let repo_root_path = git::get_repo_root_path(".")?;

@@ -34,7 +34,7 @@ impl BuilderConfig {
             load_config_from_file(&config_file_path)?
         } else {
             bail!(
-                "Config file not found. Please run `smartbuilder --configure` to create a new configuration."
+                "Config file not found. Please run `smartbuilder configure` to create a new configuration."
             )
         };
 
@@ -46,7 +46,7 @@ impl BuilderConfig {
         let config_file_path = root.join(CONFIG_FILE_NAME);
 
         if exists(&config_file_path)?
-            && !confirm("Replace the existing config file?")
+            && !confirm("Are you sure you want to replace the existing config file?")
                 .initial_value(false)
                 .interact()?
         {
@@ -91,7 +91,9 @@ fn load_config_from_file(path: &Path) -> Result<BuilderConfig> {
     let raw_config = read_to_string(path)?;
 
     serde_json::from_str(&raw_config).map_err(|_| {
-        anyhow!("Could not parse configuration. Run `smartbuilder --configure` to fix your configuration.")
+        anyhow!(
+            "Could not parse configuration. Run `smartbuilder configure` to fix your configuration."
+        )
     })
 }
 
@@ -253,7 +255,7 @@ mod tests {
 
         assert_eq!(
             format!("{error:#}"),
-            "Could not parse configuration. Run `smartbuilder --configure` to fix your configuration."
+            "Could not parse configuration. Run `smartbuilder configure` to fix your configuration."
         );
     }
 
