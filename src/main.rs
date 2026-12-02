@@ -32,7 +32,11 @@ fn run() -> Result<()> {
     let _ = intro("smartbuilder");
 
     match args.command {
-        args::Command::Build => build(),
+        args::Command::Build => {
+            build()?;
+            outro("Bye!")?;
+            Ok(())
+        }
         args::Command::Configure => {
             BuilderConfig::onboard()?;
             outro("Configuration completed successfully.")?;
@@ -65,7 +69,6 @@ fn build() -> Result<()> {
     log::success(format!(
         "\"{image}\" build and push completed successfully."
     ))?;
-    outro("Bye!")?;
 
     Ok(())
 }
