@@ -1,5 +1,5 @@
 use anyhow::{Context, Result, anyhow, bail};
-use cliclack::{confirm, input, intro, multiselect};
+use cliclack::{confirm, input, intro, log, multiselect};
 use git2::Repository;
 use regex::Regex;
 use serde::{Deserialize, Serialize};
@@ -67,7 +67,16 @@ impl BuilderConfig {
         save_config(
             &find_repo_root().unwrap().join(CONFIG_FILE_NAME),
             &new_config,
-        )
+        )?;
+
+        // Commit the updated config
+        confirm("Do you want to commit config file changes?")
+            .initial_value(true)
+            .interact()?
+            .then(commit_config_changes)
+            .transpose()?;
+
+        Ok(())
     }
 }
 
@@ -153,6 +162,30 @@ fn save_config(path: &Path, config: &BuilderConfig) -> Result<()> {
     let json =
         serde_json::to_string_pretty(config).context("Could not serialize builder config")?;
     write(path, format!("{json}\n")).with_context(|| format!("Could not save {}", path.display()))
+}
+
+fn commit_config_changes() -> Result<()> {
+    let repo = Repository::discover(".")?;
+    let mut index = repo.index()?;
+    index.add_path(Path::new(CONFIG_FILE_NAME))?; // Path relative to the repository root.
+    index.write()?; // Save the staging area to disk.
+
+    let tree = repo.find_tree(index.write_tree()?)?;
+    let parent = repo.head()?.peel_to_commit()?;
+    let signature = repo.signature()?; // Uses Git's configured name and email.
+
+    repo.commit(
+        Some("HEAD"),
+        &signature,
+        &signature,
+        "chore(build): Update builder configuration with last build info",
+        &tree,
+        &[&parent],
+    )
+    .context("Failed to commit the updated configuration")?;
+
+    log::info("Updated config file committed")?;
+    Ok(())
 }
 
 #[cfg(test)]

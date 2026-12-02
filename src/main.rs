@@ -12,8 +12,6 @@ mod docker;
 mod git;
 
 fn main() -> ExitCode {
-    let _ = intro("smartbuilder");
-
     match run() {
         Ok(()) => ExitCode::SUCCESS,
         Err(error) => {
@@ -31,12 +29,15 @@ fn main() -> ExitCode {
 
 fn run() -> Result<()> {
     let args = args::Args::parse();
+    let _ = intro("smartbuilder");
 
     if args.configure {
         BuilderConfig::onboard()?;
         outro("Configuration completed successfully.")?;
         return Ok(());
     }
+
+    assert_empty_worktree()?;
 
     let repo_root_path = git::get_repo_root_path(".")?;
     let config = BuilderConfig::load()?;
@@ -79,4 +80,14 @@ fn prompt_for_new_version(config: &BuilderConfig) -> Result<String> {
         .context("Could not read the Docker image name")?;
 
     Ok(version)
+}
+
+fn assert_empty_worktree() -> Result<()> {
+    if !git::is_worktree_clean(".")? {
+        return Err(anyhow::anyhow!(
+            "Git worktree is not clean. Please commit or stash your changes before building."
+        ));
+    }
+
+    Ok(())
 }
